@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using Photon.Pun;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
@@ -19,6 +21,10 @@ public sealed class LobbyScreen : MonoBehaviour
     private VisualElement root;
     private IVisualElementScheduledItem clock;
     private string roomName;
+    private TextField roomSearch;
+    private ScrollView roomList;
+    private VisualElement invitationList;
+    private IVisualElementScheduledItem browserRefresh;
 
     private void OnEnable()
     {
@@ -44,12 +50,23 @@ public sealed class LobbyScreen : MonoBehaviour
         ShowStatus(lobbyManager.StatusMessage);
         UpdateClock();
         clock = root.schedule.Execute(UpdateClock).Every(1000);
+        roomSearch = root.Q<TextField>("RoomSearch");
+        roomList = root.Q<ScrollView>("AvailableRooms");
+        invitationList = root.Q("RoomInvitations");
+        roomSearch.RegisterValueChangedCallback(OnSearchChanged);
+        lobbyManager.RoomsChanged += RefreshRooms;
+        browserRefresh = root.schedule.Execute(RefreshInvites).Every(1000);
+        RefreshRooms();
+        RefreshInvites();
     }
 
     private void OnDisable()
     {
         clock?.Pause();
         clock = null;
+        browserRefresh?.Pause();
+        roomSearch?.UnregisterValueChangedCallback(OnSearchChanged);
+        if (lobbyManager) lobbyManager.RoomsChanged -= RefreshRooms;
         if (roomField != null)
         {
             roomName = roomField.value;
@@ -70,9 +87,44 @@ public sealed class LobbyScreen : MonoBehaviour
     {
         if (evt.keyCode != KeyCode.Return && evt.keyCode != KeyCode.KeypadEnter) return;
         if (settings && settings.IsOpen) return;
+        if (evt.target is VisualElement element && element != roomField && !roomField.Contains(element)) return;
         if (evt.target is VisualElement target && (target == settingsButton || settingsButton.Contains(target))) return;
         Submit();
         evt.StopPropagation();
+    }
+
+    private void OnSearchChanged(ChangeEvent<string> evt) => RefreshRooms();
+    private void RefreshRooms()
+    {
+        if (roomList == null) return;
+        roomList.Clear();
+        string search = roomSearch.value ?? string.Empty;
+        foreach (var room in lobbyManager.AvailableRooms.Where(r => r.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(r => r.Name))
+        {
+            var row = new VisualElement(); row.AddToClassList("browser-row");
+            var name = new Label(room.Name) { enableRichText = false }; name.AddToClassList("browser-name"); row.Add(name);
+            row.Add(new Label(room.PlayerCount + " / " + room.MaxPlayers));
+            var join = new Button(() => lobbyManager.TryEnterRoom(room.Name, 2)) { text = "Join" }; join.AddToClassList("browser-button"); row.Add(join);
+            join.SetEnabled(PhotonNetwork.InLobby && !(settings && settings.IsOpen));
+            roomList.Add(row);
+        }
+        if (roomList.childCount == 0) roomList.Add(new Label(!PhotonNetwork.InLobby ? "Connecting to room browser..." : search.Length > 0 ? "No matching rooms." : "No available rooms. Create one to get started."));
+    }
+    private void RefreshInvites()
+    {
+        if (invitationList == null) return;
+        invitationList.Clear();
+        var invites = RoomInvitations.Instance;
+        if (!invites || !invites.Ready) return;
+        foreach (var invite in invites.Inbox.Values.Where(i => i.expires > DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ToArray())
+        {
+            var row = new VisualElement(); row.AddToClassList("browser-row");
+            var label = new Label(invites.SenderName(invite.sender) + " invited you to " + invite.room) { enableRichText = false }; label.AddToClassList("browser-name"); row.Add(label);
+            var accept = new Button(() => { if (lobbyManager.JoinInvite(invite)) invites.Dismiss(invite.sender); }) { text = "Accept" };
+            accept.AddToClassList("browser-button"); accept.SetEnabled(!(settings && settings.IsOpen)); row.Add(accept);
+            var dismiss = new Button(() => invites.Dismiss(invite.sender)) { text = "Dismiss" }; dismiss.AddToClassList("browser-button"); row.Add(dismiss);
+            invitationList.Add(row);
+        }
     }
 
     private void Submit()

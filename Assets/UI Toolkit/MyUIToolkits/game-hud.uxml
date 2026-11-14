@@ -4,12 +4,14 @@
     <ui:VisualElement name="GameHud" picking-mode="Ignore" class="game-hud">
         <ui:VisualElement class="hud-top">
             <ui:VisualElement class="room-info">
+                <ui:Label text="ROOM" class="room-caption"/>
                 <ui:Label name="RoomName" text="Room" class="room-name"/>
                 <ui:Label name="LocalTeam" text="" class="hud-hidden"/>
             </ui:VisualElement>
             <ui:VisualElement class="score-area">
                 <ui:VisualElement name="ScoreArea" class="hud-panel score-panel">
                     <ui:VisualElement class="team-score blue-score">
+                        <ui:Label text="BLUE" class="team-caption"/>
                         <ui:Label name="BlueScore" text="0" class="score-value"/>
                     </ui:VisualElement>
                     <ui:VisualElement class="timer-group">
@@ -17,6 +19,7 @@
                         <ui:VisualElement class="score-target-row"><ui:VisualElement class="hud-small-icon icon-target" /><ui:Label name="ScoreTarget" text="10" class="hud-caption"/></ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="team-score red-score">
+                        <ui:Label text="RED" class="team-caption"/>
                         <ui:Label name="RedScore" text="0" class="score-value"/>
                     </ui:VisualElement>
                 </ui:VisualElement>

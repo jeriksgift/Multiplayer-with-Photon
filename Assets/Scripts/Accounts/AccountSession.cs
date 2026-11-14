@@ -74,6 +74,7 @@ public sealed class AccountSession : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         Config = Resources.Load<AccountServicesConfig>("AccountServicesConfig");
         gameObject.AddComponent<PlayerSettingsService>();
+        gameObject.AddComponent<RoomInvitations>();
     }
 
     public Task InitializeAsync()

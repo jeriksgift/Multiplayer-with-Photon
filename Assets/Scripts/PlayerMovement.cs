@@ -108,9 +108,9 @@ public class PlayerMovement : MonoBehaviourPunCallbacks
 
         currentRot = rb.rotation.eulerAngles;
 
-        newPos = ((capsuleRef.transform.forward * moveDir.y) + (capsuleRef.transform.right * moveDir.x)) * speed * Time.deltaTime;
+        newPos = Vector3.ClampMagnitude(capsuleRef.forward * moveDir.y + capsuleRef.right * moveDir.x, 1f) * speed * Time.deltaTime;
 
-        currentRot.y += lookDir.x * mouseSensitivity * Time.deltaTime;
+        currentRot.y += lookDir.x * mouseSensitivity * ControlSettingsUI.LookMultiplier * Time.deltaTime;
 
         if (gfxJump != null)
         {
@@ -125,7 +125,7 @@ public class PlayerMovement : MonoBehaviourPunCallbacks
         }
 
         //float pitch = cam.transform.localEulerAngles.x;
-        pitch -= lookDir.y * mouseSensitivity * Time.deltaTime;
+        pitch -= lookDir.y * mouseSensitivity * ControlSettingsUI.LookMultiplier * Time.deltaTime;
         pitch = Mathf.Clamp(pitch, camMinAngle, camMaxAngle);
 
         Vector3 angles = cam.transform.localEulerAngles;

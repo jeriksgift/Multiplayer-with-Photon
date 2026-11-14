@@ -1,4 +1,5 @@
 using Photon.Pun;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Cursor = UnityEngine.Cursor;
@@ -46,6 +47,7 @@ public sealed class GameHudScreen : MonoBehaviour
         root.Q("ScoreArea").pickingMode = PickingMode.Position;
         root.Q("ScoreArea").RegisterCallback<PointerDownEvent>(OpenScoreboard);
         root.Q("ScoreboardOverlay").pickingMode = PickingMode.Position;
+        root.Q<ScrollView>("ScoreboardRows").Query<VisualElement>().ForEach(element => element.pickingMode = PickingMode.Position);
         root.Q<Button>("CloseScoreboard").pickingMode = PickingMode.Position;
         root.Q<Button>("CloseScoreboard").clicked += CloseScoreboard;
         blueScore = root.Q<Label>("BlueScore");
@@ -62,7 +64,8 @@ public sealed class GameHudScreen : MonoBehaviour
         ammoArea.RegisterCallback<PointerDownEvent>(Reload);
         if (weapon) weapon.AmmoChanged += SetAmmo;
         SetAmmo();
-        root.Q<Label>("RoomName").text = PhotonNetwork.CurrentRoom != null ? PhotonNetwork.CurrentRoom.Name : "Toys Death Match";
+        root.Q<Label>("RoomName").enableRichText = false;
+        root.Q<Label>("RoomName").text = PhotonNetwork.CurrentRoom != null ? PhotonNetwork.CurrentRoom.Name : "Practice";
         root.Q<Label>("LocalTeam").text = RoomManager.GetLocalTeam() == DataTypes.Team.Blue ? "BLUE TEAM / DEATHMATCH" : "RED TEAM / DEATHMATCH";
         root.Q<Label>("ScoreTarget").text = GameManager.WIN_SCORE.ToString();
         health = GetComponent<HealthComponent>();
@@ -115,15 +118,22 @@ public sealed class GameHudScreen : MonoBehaviour
         var game = GameManager.Instance;
         foreach (var team in new[] { DataTypes.Team.Blue, DataTypes.Team.Red })
         {
-            var heading = new Label(team.ToString().ToUpperInvariant() + " TEAM     KILLS / DAMAGE"); heading.AddToClassList("scoreboard-heading"); rows.Add(heading);
-            foreach (var player in PhotonNetwork.PlayerList)
+            var heading = new Label(team.ToString().ToUpperInvariant() + " TEAM"); heading.AddToClassList("scoreboard-heading"); heading.AddToClassList(team == DataTypes.Team.Blue ? "scoreboard-blue" : "scoreboard-red"); rows.Add(heading);
+            var columns = new VisualElement(); columns.AddToClassList("scoreboard-row"); columns.AddToClassList("scoreboard-columns");
+            var playerColumn = new Label("PLAYER"); playerColumn.AddToClassList("scoreboard-name"); columns.Add(playerColumn);
+            foreach (string title in new[] { "KILLS", "DAMAGE" }) { var label = new Label(title); label.AddToClassList("scoreboard-stat"); columns.Add(label); }
+            rows.Add(columns);
+            foreach (var player in PhotonNetwork.PlayerList.OrderByDescending(p => game && game.playerKills.TryGetValue(p.ActorNumber, out int k) ? k : 0).ThenBy(p => p.ActorNumber))
             {
                 if (RoomManager.GetTeam(player) != team) continue;
                 int kills = 0; float damage = 0;
                 if (game) { game.playerKills.TryGetValue(player.ActorNumber, out kills); game.playerDamage.TryGetValue(player.ActorNumber, out damage); }
                 var row = new VisualElement(); row.AddToClassList("scoreboard-row");
-                var name = new Label(player.NickName) { enableRichText = false }; name.AddToClassList("scoreboard-name");
-                row.Add(name); row.Add(new Label(kills + " / " + Mathf.FloorToInt(damage))); rows.Add(row);
+                row.EnableInClassList("scoreboard-local", player.IsLocal);
+                var name = new Label(player.NickName + (player.IsLocal ? " (YOU)" : "")) { enableRichText = false }; name.AddToClassList("scoreboard-name");
+                row.Add(name);
+                foreach (string value in new[] { kills.ToString(), Mathf.RoundToInt(damage).ToString() }) { var label = new Label(value); label.AddToClassList("scoreboard-stat"); row.Add(label); }
+                rows.Add(row);
             }
         }
     }

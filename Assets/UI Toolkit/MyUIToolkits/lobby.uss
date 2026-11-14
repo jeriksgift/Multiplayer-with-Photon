@@ -53,3 +53,10 @@
 
 .lobby-settings-button { width: 70px; padding: 12px; border-width: 0; background-image: url("project://database/Assets/UI Toolkit/MyUIToolkits/Shared/gear.svg"); -unity-background-scale-mode: scale-to-fit; }
 .lobby-settings-instance { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.room-browser { position: absolute; left: 40px; top: 50px; width: 45%; max-height: 65%; padding: 24px; border-radius: 18px; background-color: rgba(12,14,18,.94); color: white; font-size: 22px; }
+.browser-heading { font-size: 30px; -unity-font-style: bold; margin-bottom: 16px; }
+.browser-search { font-size: 24px; margin-bottom: 16px; }
+.browser-rooms { max-height: 320px; min-height: 80px; }
+.browser-row { flex-direction: row; align-items: center; margin-bottom: 8px; padding: 10px; background-color: rgb(34,38,44); }
+.browser-name { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.browser-button { margin-left: 12px; padding: 8px 18px; color: white; background-color: rgb(55,67,83); font-size: 22px; }

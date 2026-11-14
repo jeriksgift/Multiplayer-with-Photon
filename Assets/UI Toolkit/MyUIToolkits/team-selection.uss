@@ -83,3 +83,5 @@
 .team-hidden { display: none; }
 
 .start-button:disabled { background-color: rgb(34, 34, 32); color: rgb(255, 255, 255); }
+.invite-panel { position: absolute; right: 40px; top: 125px; width: 600px; max-width: 70%; max-height: 70%; padding: 24px; background-color: rgb(18,22,28); border-width: 2px; border-color: rgb(145,165,190); border-radius: 16px; }
+.invite-status { white-space: normal; font-size: 23px; color: white; margin: 16px 0; }

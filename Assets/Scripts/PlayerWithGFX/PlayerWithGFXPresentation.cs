@@ -19,7 +19,7 @@ public sealed class PlayerWithGFXPresentation : MonoBehaviourPun, IPunObservable
     public Transform footPoint;
     public LayerMask groundMask;
     public float walkSpeed = 5f;
-    public float runSpeed = 8f;
+    public float runSpeed = 6.4f;
     [HideInInspector] public float jumpImpulse = 5f; // Legacy builder value; PlayerWithGFXJump controls the jump.
     public float mouseSensitivity = 18f;
 
@@ -154,8 +154,8 @@ public sealed class PlayerWithGFXPresentation : MonoBehaviourPun, IPunObservable
         }
         var move = InputManager.Instance.MoveValue;
         var look = InputManager.Instance.LookValue;
-        transform.Rotate(0, look.x * mouseSensitivity * Time.deltaTime, 0);
-        pitch = Mathf.Clamp(pitch - look.y * mouseSensitivity * Time.deltaTime, -70, 70);
+        transform.Rotate(0, look.x * mouseSensitivity * ControlSettingsUI.LookMultiplier * Time.deltaTime, 0);
+        pitch = Mathf.Clamp(pitch - look.y * mouseSensitivity * ControlSettingsUI.LookMultiplier * Time.deltaTime, -70, 70);
         playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
         float rate = InputManager.Instance.SprintHeld ? runSpeed : walkSpeed;
         var direction = Vector3.ClampMagnitude(transform.forward * move.y + transform.right * move.x, 1);

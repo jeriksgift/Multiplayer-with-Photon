@@ -29,15 +29,18 @@ public static class ControlSettingsUI
         help.AddToClassList("toys-caption"); page.Add(help);
         var button = new Button(()=>OpenEditor(root)) {text="Customize HUD",name="CustomizeHudButton"};
         button.AddToClassList("toys-button"); page.Add(button);
-        var sensitivity = new Slider("Look sensitivity", .1f, 3f) { name = "HudLookSensitivity", showInputField = true };
+        var sensitivity = new SliderInt("Look sensitivity", 0, 100) { name = "HudLookSensitivity", showInputField = true };
         sensitivity.AddToClassList("settings-slider");
-        sensitivity.SetValueWithoutNotify(PlayerPrefs.GetFloat("toys.touch.sensitivity", 1f));
-        sensitivity.RegisterValueChangedCallback(evt => { PlayerPrefs.SetFloat("toys.touch.sensitivity", evt.newValue); PlayerPrefs.Save(); Changed?.Invoke(); });
+        sensitivity.SetValueWithoutNotify(LookSensitivity);
+        sensitivity.RegisterValueChangedCallback(evt => { PlayerPrefs.SetInt("toys.look.sensitivity.percent", Mathf.Clamp(evt.newValue, 0, 100)); PlayerPrefs.Save(); Changed?.Invoke(); });
         page.Add(sensitivity);
         root.Q("HudLayoutEditor")?.RemoveFromHierarchy();
         var editor = new LayoutEditor(root.Q("SettingsOverlay").parent); editor.Overlay.userData=editor;
     }
     public static void OpenEditor(VisualElement root) => (root.Q("HudLayoutEditor")?.userData as LayoutEditor)?.Open();
+    public static int LookSensitivity => Mathf.Clamp(PlayerPrefs.GetInt("toys.look.sensitivity.percent",
+        Mathf.RoundToInt(Mathf.InverseLerp(.1f, 3f, PlayerPrefs.GetFloat("toys.touch.sensitivity", 1f)) * 100)), 0, 100);
+    public static float LookMultiplier => Mathf.Lerp(.1f, 3f, LookSensitivity / 100f);
     public static bool CloseEditor(VisualElement root)
     {
         var editor = root?.Q("HudLayoutEditor")?.userData as LayoutEditor;

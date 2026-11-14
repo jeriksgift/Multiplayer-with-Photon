@@ -90,7 +90,8 @@ public class WeaponSystem : MonoBehaviourPun
 
         if (hit.HasValue)
         {
-            if (hit.Value.collider.TryGetComponent<HealthComponent>(out HealthComponent healthComponent))
+            var healthComponent = hit.Value.collider.GetComponentInParent<HealthComponent>();
+            if (healthComponent)
             {
                 var targetView = healthComponent.GetComponent<PhotonView>();
                 if (targetView == null || targetView.Owner == null) return;

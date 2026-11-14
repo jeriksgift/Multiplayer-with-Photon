@@ -6,6 +6,34 @@ using System.Collections;
 
 public class LobbyManager : MonoBehaviourPunCallbacks
 {
+    public event System.Action RoomsChanged;
+    private readonly System.Collections.Generic.Dictionary<string, RoomInfo> rooms = new();
+    public System.Collections.Generic.IEnumerable<RoomInfo> AvailableRooms => rooms.Values;
+    private RoomInvite pendingInvite;
+
+    public override void OnRoomListUpdate(System.Collections.Generic.List<RoomInfo> updates)
+    {
+        foreach (var room in updates)
+        {
+            if (room.RemovedFromList || !room.IsVisible || !room.IsOpen ||
+                (room.MaxPlayers > 0 && room.PlayerCount >= room.MaxPlayers)) rooms.Remove(room.Name);
+            else rooms[room.Name] = room;
+        }
+        RoomsChanged?.Invoke();
+    }
+
+    public bool JoinInvite(RoomInvite invite)
+    {
+        if (invite.expires <= System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()) { SetLobbyStatus("This invitation has expired."); return false; }
+        if (PhotonNetwork.InRoom) { SetLobbyStatus("Leave your current room before accepting an invitation."); return false; }
+        if (!PhotonNetwork.IsConnectedAndReady) { SetLobbyStatus("Connecting. Try accepting again in a moment."); return false; }
+        if (invite.version != PhotonNetwork.GameVersion) { SetLobbyStatus("Your friend's game version differs. Update to the same version."); return false; }
+        if (string.Equals(invite.region, PhotonNetwork.CloudRegion, System.StringComparison.OrdinalIgnoreCase)) return TryEnterRoom(invite.room, 2);
+        pendingInvite = invite;
+        PhotonNetwork.Disconnect();
+        LoadingManager.Instance?.ShowLoadingScreen("Connecting to friend's region...");
+        return true;
+    }
     public event System.Action<string> StatusChanged;
     public string StatusMessage { get; private set; } = string.Empty;
     [SerializeField] private TextMeshProUGUI nickNameInputField;
@@ -61,11 +89,18 @@ public class LobbyManager : MonoBehaviourPunCallbacks
         if (PhotonNetwork.OfflineMode) return;
         StopReconnect();
         reconnectAttempts = 0;
+        if (pendingInvite != null)
+        {
+            var invite = pendingInvite; pendingInvite = null;
+            if (!JoinInvite(invite)) LoadingManager.Instance?.HideLoadingScreen();
+            return;
+        }
         Debug.Log("Connected to Master " + Time.time);
         PhotonNetwork.JoinLobby();
     }
     public override void OnJoinedLobby()
     {
+        rooms.Clear(); RoomsChanged?.Invoke();
         Debug.Log("Joined Lobby " + PhotonNetwork.CurrentLobby.Name);
         LoadingManager.Instance.HideLoadingScreen();
         SetLobbyStatus(string.Empty);
@@ -73,6 +108,13 @@ public class LobbyManager : MonoBehaviourPunCallbacks
 
     public override void OnDisconnected(DisconnectCause cause)
     {
+        rooms.Clear(); RoomsChanged?.Invoke();
+        if (pendingInvite != null)
+        {
+            if (cause == DisconnectCause.DisconnectByClientLogic && PhotonNetwork.ConnectToRegion(pendingInvite.region)) return;
+            pendingInvite = null;
+            SetLobbyStatus("Could not connect to your friend's region. Please try again.");
+        }
         if (LoadingManager.Instance) LoadingManager.Instance.HideLoadingScreen();
         roomPanel.SetActive(false);
         lobbyPanel.SetActive(true);
@@ -190,10 +232,12 @@ public class LobbyManager : MonoBehaviourPunCallbacks
 
     public override void OnLeftRoom()
     {
+        rooms.Clear(); RoomsChanged?.Invoke();
         roomPanel.SetActive(false);
         lobbyPanel.SetActive(true);
         SetLobbyStatus(string.Empty);
         if (LoadingManager.Instance) LoadingManager.Instance.HideLoadingScreen();
+        if (!PhotonNetwork.OfflineMode && PhotonNetwork.IsConnectedAndReady && !PhotonNetwork.InLobby) PhotonNetwork.JoinLobby();
     }
 
     public override void OnJoinRoomFailed(short returnCode, string message)

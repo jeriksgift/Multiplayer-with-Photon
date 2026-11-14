@@ -25111,7 +25111,7 @@ MonoBehaviour:
   capsuleRef: {fileID: 8619941255541796657}
   footPoint: {fileID: 8188095094068253604}
   walkSpeed: 4
-  runSpeed: 8
+  runSpeed: 6.4
   jumpForce: 0
   camMinAngle: -15
   camMaxAngle: 15
@@ -25300,7 +25300,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967291
   walkSpeed: 4
-  runSpeed: 8
+  runSpeed: 6.4
   jumpImpulse: 7
   mouseSensitivity: 50
 --- !u!114 &5089862251163871049

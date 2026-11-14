@@ -34,10 +34,11 @@ public sealed class MobileGameControls : IDisposable
         look.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId == lookPointer) { look.ReleasePointer(e.pointerId); ClearLook(); } });
         look.RegisterCallback<PointerCancelEvent>(e => ClearLook());
         look.RegisterCallback<PointerCaptureOutEvent>(e => ClearLook());
-        sprintButton.RegisterCallback<PointerDownEvent>(e => { if (input.IsGameplayBlocked || sprintPointer >= 0) return; sprintPointer = e.pointerId; sprint = true; sprintButton.CapturePointer(e.pointerId); e.StopPropagation(); });
-        sprintButton.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId != sprintPointer) return; sprintButton.ReleasePointer(e.pointerId); sprintPointer = -1; sprint = false; });
-        sprintButton.RegisterCallback<PointerCaptureOutEvent>(e => { sprintPointer = -1; sprint = false; });
-        sprintButton.RegisterCallback<PointerCancelEvent>(e => { sprintPointer = -1; sprint = false; });
+        sprintButton.tooltip = "Tap to toggle sprint";
+        sprintButton.RegisterCallback<PointerDownEvent>(e => { if (input.IsGameplayBlocked || sprintPointer >= 0) return; sprintPointer = e.pointerId; sprint = !sprint; sprintButton.EnableInClassList("sprint-active", sprint); sprintButton.CapturePointer(e.pointerId); e.StopPropagation(); });
+        sprintButton.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId != sprintPointer) return; sprintPointer = -1; sprintButton.ReleasePointer(e.pointerId); e.StopPropagation(); });
+        sprintButton.RegisterCallback<PointerCaptureOutEvent>(e => { sprintPointer = -1; });
+        sprintButton.RegisterCallback<PointerCancelEvent>(e => { sprintPointer = -1; sprint = false; sprintButton.RemoveFromClassList("sprint-active"); });
         jumpButton.RegisterCallback<PointerDownEvent>(e => { if (!input.IsGameplayBlocked) input.TouchJumpRequested = true; e.StopPropagation(); });
         layer.style.display = Application.isMobilePlatform ? DisplayStyle.Flex : DisplayStyle.None;
         layer.RegisterCallback<GeometryChangedEvent>(OnGeometry);
@@ -68,9 +69,8 @@ public sealed class MobileGameControls : IDisposable
     public void Tick()
     {
         if (input.IsGameplayBlocked) { Reset(); return; }
-        input.TouchSprint = sprint || (input.TouchMove.y > .9f && Mathf.Abs(input.TouchMove.x) < .25f);
-        float sensitivity = PlayerPrefs.GetFloat("toys.touch.sensitivity", 1f);
-        input.TouchLook = new Vector2(lookDelta.x, -lookDelta.y) * sensitivity * .012f / Mathf.Max(Time.deltaTime, .001f);
+        input.TouchSprint = sprint;
+        input.TouchLook = new Vector2(lookDelta.x, -lookDelta.y) * .012f / Mathf.Max(Time.deltaTime, .001f);
         lookDelta = Vector2.zero;
         if (Application.isMobilePlatform && root.panel != null)
         {
@@ -89,6 +89,7 @@ public sealed class MobileGameControls : IDisposable
         if (lookPointer >= 0) look.ReleasePointer(lookPointer);
         if (sprintPointer >= 0) controls["Sprint"].ReleasePointer(sprintPointer);
         sprintPointer = -1; sprint = false; ClearMove(); ClearLook(); input.TouchSprint = false;
+        controls["Sprint"].RemoveFromClassList("sprint-active");
         input.TouchJumpRequested = input.TouchFireRequested = false;
     }
     void OnGeometry(GeometryChangedEvent evt) { ApplyLayout(); }

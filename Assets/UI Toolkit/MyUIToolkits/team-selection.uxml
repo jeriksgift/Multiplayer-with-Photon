@@ -3,7 +3,13 @@
     <ui:VisualElement name="TeamPanel" class="team-screen">
         <ui:VisualElement class="team-header">
             <ui:VisualElement><ui:Label name="RoomName" text="Room" class="room-name"/><ui:Label name="PlayerCount" text="0 / 8 PLAYERS" class="room-meta"/></ui:VisualElement>
+            <ui:Button name="InviteFriendsButton" text="Invite Friends" class="team-button"/>
             <ui:Button name="LeaveButton" text="Leave Room" class="team-button leave-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="InviteFriendsPanel" class="invite-panel team-hidden">
+            <ui:Button name="CloseInvites" text="Close invitations" class="team-button"/>
+            <ui:Label name="InviteStatus" class="invite-status"/>
+            <ui:ScrollView name="InviteFriendsList"/>
         </ui:VisualElement>
         <ui:VisualElement class="team-content">
             <ui:Label text="Choose your team" class="section-title"/>

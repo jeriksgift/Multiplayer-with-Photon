@@ -107,6 +107,7 @@ public class GameManager : MonoBehaviourPunCallbacks, IOnEventCallback
             StartCoroutine(MasterTimerLoop());
             SyncScoresToRoom();
         }
+        else OnRoomPropertiesUpdate(PhotonNetwork.CurrentRoom.CustomProperties);
 
         DataTypes.Team team = RoomManager.GetLocalTeam();
         GameObject playerPrefab = team == DataTypes.Team.Blue ? bluePlayerPrefab : redPlayerPrefab;
@@ -129,6 +130,9 @@ public class GameManager : MonoBehaviourPunCallbacks, IOnEventCallback
 
     public override void OnRoomPropertiesUpdate(ExitGames.Client.Photon.Hashtable propertiesThatChanged)
     {
+        // The host has already applied these values locally. An older property echo
+        // must not roll back hits that arrived while the write was in flight.
+        if (PhotonNetwork.IsMasterClient) return;
         if (propertiesThatChanged.TryGetValue("livePlayerStats", out var live)) ReadLiveStats((string)live);
         if (propertiesThatChanged.ContainsKey("blueKills"))
             blueKills = (int)propertiesThatChanged["blueKills"];
@@ -153,8 +157,20 @@ public class GameManager : MonoBehaviourPunCallbacks, IOnEventCallback
         OnTimerChanged?.Invoke(remainingTime);
     }
 
+    public override void OnMasterClientSwitched(Player newMasterClient)
+    {
+        if (!PhotonNetwork.IsMasterClient || !PhotonNetwork.InRoom) return;
+        var props = PhotonNetwork.CurrentRoom.CustomProperties;
+        if (props.TryGetValue("livePlayerStats", out var stats)) ReadLiveStats((string)stats);
+        if (props.TryGetValue("blueKills", out var blue)) blueKills = (int)blue;
+        if (props.TryGetValue("redKills", out var red)) redKills = (int)red;
+        if (props.TryGetValue("remainingTime", out var time)) remainingTime = (float)time;
+        if (!matchEnded) { timerRunning = true; StartCoroutine(MasterTimerLoop()); }
+    }
+
     private void SyncScoresToRoom()
     {
+        if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient) return;
         var props = new ExitGames.Client.Photon.Hashtable();
         props["blueKills"] = blueKills;
         props["redKills"] = redKills;
@@ -192,6 +208,7 @@ public class GameManager : MonoBehaviourPunCallbacks, IOnEventCallback
         while (timerRunning && !matchEnded)
         {
             yield return new WaitForSeconds(1f);
+            if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient || matchEnded) yield break;
             remainingTime -= 1f;
             if (remainingTime < 0f) remainingTime = 0f;
 

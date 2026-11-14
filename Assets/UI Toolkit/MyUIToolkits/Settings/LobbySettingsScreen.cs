@@ -303,7 +303,12 @@ public sealed class LobbySettingsScreen : MonoBehaviour
                 AddAction(actions, "Decline", () => FriendsService.Instance.DeleteIncomingFriendRequestAsync(id), "Friend request declined.");
             }
             else if (type == "outgoing") AddAction(actions, "Cancel Request", () => FriendsService.Instance.DeleteOutgoingFriendRequestAsync(id), "Friend request cancelled.");
-            else AddAction(actions, "Remove", () => FriendsService.Instance.DeleteFriendAsync(id), "Friend removed.");
+            else
+            {
+                if (Photon.Pun.PhotonNetwork.InRoom)
+                    AddAction(actions, "Invite to room", () => RoomInvitations.Instance.SendAsync(id), "Room invitation sent. It expires in five minutes.");
+                AddAction(actions, "Remove", () => FriendsService.Instance.DeleteFriendAsync(id), "Friend removed.");
+            }
             parent.Add(row);
         }
     }
@@ -351,6 +356,7 @@ public sealed class LobbySettingsScreen : MonoBehaviour
 
     private void SetLobbyEnabled(bool value)
     {
+        root.Q("RoomBrowser")?.SetEnabled(value);
         root.Q<Button>("SettingsButton").SetEnabled(value);
         root.Q<Button>("CreateJoinRoomButton").SetEnabled(value);
         root.Q<TextField>("RoomNameTextField").SetEnabled(value);

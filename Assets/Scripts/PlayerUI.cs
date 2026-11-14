@@ -51,6 +51,19 @@ public class PlayerUI : MonoBehaviourPunCallbacks
         }
 
         ApplyTeamColor();
+        if (worldNameText)
+        {
+            worldNameText.richText = false;
+            worldNameText.enableAutoSizing = true;
+            worldNameText.fontSizeMin = 18f;
+            worldNameText.fontSizeMax = 27f;
+            worldNameText.fontStyle = FontStyles.Bold;
+            worldNameText.alignment = TextAlignmentOptions.Center;
+            worldNameText.overflowMode = TextOverflowModes.Ellipsis;
+            worldNameText.outlineWidth = .18f;
+            worldNameText.outlineColor = new Color32(12, 16, 22, 255);
+            worldNameText.raycastTarget = false;
+        }
 
         if (healthComponent != null)
         {
@@ -378,6 +391,9 @@ public class PlayerUI : MonoBehaviourPunCallbacks
 
             if (cam != null && worldNameText.transform.parent != null)
             {
+                float distance = Vector3.Distance(cam.transform.position, worldNameText.transform.position);
+                worldNameText.enabled = distance < 35f;
+                worldNameText.alpha = 1f - Mathf.InverseLerp(25f, 35f, distance);
                 worldNameText.transform.parent.rotation =
                     Quaternion.LookRotation(
                         worldNameText.transform.parent.position -
@@ -436,8 +452,8 @@ public class PlayerUI : MonoBehaviourPunCallbacks
 
         Color teamColor =
             playerTeam == DataTypes.Team.Blue
-                ? new Color(0.2f, 0.4f, 1f)
-                : new Color(1f, 0.2f, 0.2f);
+                ? new Color(0.45f, 0.75f, 1f)
+                : new Color(1f, 0.5f, 0.48f);
 
         // Apply the color only to the character body.
         Transform gfx = transform.Find("GFX");

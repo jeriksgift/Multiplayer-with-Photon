@@ -126,6 +126,8 @@ public class RoomManager : MonoBehaviourPunCallbacks
     public void OnStartClicked()
     {
         if (!CanStartMatch) return;
+        PhotonNetwork.CurrentRoom.IsOpen = false;
+        PhotonNetwork.CurrentRoom.IsVisible = false;
 
         if (startButton != null) startButton.interactable = false;
 

@@ -1,4 +1,5 @@
 using Photon.Pun;
+using Unity.Services.Friends;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -12,6 +13,9 @@ public sealed class TeamSelectionScreen : MonoBehaviour
     private Button ready;
     private Button start;
     private Button leave;
+    private Button inviteButton;
+    private VisualElement invitePanel;
+    private Label inviteStatus;
     private readonly System.Collections.Generic.List<Button> slotButtons = new();
 
     private void OnEnable()
@@ -23,6 +27,12 @@ public sealed class TeamSelectionScreen : MonoBehaviour
         ready.clicked += roomManager.OnReadyClicked;
         start.clicked += roomManager.OnStartClicked;
         leave.clicked += lobbyManager.LeaveRoomBtn;
+        inviteButton = root.Q<Button>("InviteFriendsButton");
+        invitePanel = root.Q("InviteFriendsPanel");
+        inviteStatus = root.Q<Label>("InviteStatus");
+        invitePanel.BringToFront();
+        inviteButton.clicked += OpenInvites;
+        root.Q<Button>("CloseInvites").clicked += CloseInvites;
         slotButtons.Clear();
         int blue = 0, red = 0;
         for (int i = 0; i < roomManager.Slots.Count; i++)
@@ -47,8 +57,39 @@ public sealed class TeamSelectionScreen : MonoBehaviour
             if (start != null) start.clicked -= roomManager.OnStartClicked;
         }
         if (leave != null && lobbyManager) leave.clicked -= lobbyManager.LeaveRoomBtn;
+        if (inviteButton != null) inviteButton.clicked -= OpenInvites;
+        if (root?.Q<Button>("CloseInvites") is Button close) close.clicked -= CloseInvites;
         slotButtons.Clear();
     }
+
+    private async void OpenInvites()
+    {
+        invitePanel.RemoveFromClassList("team-hidden");
+        var list = root.Q("InviteFriendsList"); list.Clear();
+        inviteStatus.text = "Loading friends...";
+        try
+        {
+            if (!RoomInvitations.Instance || !RoomInvitations.Instance.Ready) { inviteStatus.text = RoomInvitations.Instance ? RoomInvitations.Instance.Status : "Friends unavailable."; return; }
+            await FriendsService.Instance.ForceRelationshipsRefreshAsync();
+            if (!this || !isActiveAndEnabled) return;
+            inviteStatus.text = FriendsService.Instance.Friends.Count == 0 ? "Add friends in Lobby > Settings > Friends first." : "Choose a friend to invite to this room.";
+            foreach (var friend in FriendsService.Instance.Friends)
+            {
+                string id = friend.Member.Id;
+                var button = new Button { text = "Invite " + (friend.Member.Profile?.Name ?? "Friend") };
+                button.AddToClassList("team-button"); button.enableRichText = false;
+                button.clicked += async () => {
+                    button.SetEnabled(false);
+                    try { await RoomInvitations.Instance.SendAsync(id); if (this) inviteStatus.text = "Invitation sent. Your friend can accept it in their lobby."; }
+                    catch (System.Exception ex) { if (this) inviteStatus.text = AuthenticationScreen.FriendlyError(ex); }
+                    finally { if (this) button.SetEnabled(true); }
+                };
+                list.Add(button);
+            }
+        }
+        catch (System.Exception ex) { if (this) inviteStatus.text = AuthenticationScreen.FriendlyError(ex); }
+    }
+    private void CloseInvites() => invitePanel.AddToClassList("team-hidden");
 
     private void Refresh()
     {

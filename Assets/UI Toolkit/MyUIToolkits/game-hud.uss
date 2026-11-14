@@ -7,8 +7,10 @@
 .game-hud .unity-label { color: rgb(255, 255, 255); margin: 0; padding: 0; }
 .hud-top, .hud-bottom { flex-direction: row; justify-content: space-between; align-items: flex-start; }
 .hud-top { flex-grow: 1; }
-.room-info { width: 360px; padding: 16px 20px; background-color: rgb(18, 18, 18); border-radius: 12px; }
-.room-name { font-size: 22px; overflow: hidden; text-overflow: ellipsis; -unity-font-style: bold; }
+.room-info { max-width: 25%; padding: 12px 18px; background-color: rgba(18, 18, 18, .85); border-left-width: 3px; border-left-color: rgb(185, 193, 204); border-radius: 8px; }
+.room-name { font-size: 24px; overflow: hidden; text-overflow: ellipsis; -unity-font-style: bold; }
+.game-hud .room-caption { font-size: 15px; color: rgb(175, 185, 200); margin-bottom: 4px; }
+.team-caption { font-size: 16px; -unity-font-style: bold; }
 .hud-caption { font-size: 22px; -unity-font-style: bold; -unity-font-definition: url("project://database/Assets/UI/ToysDeathMatch/Fonts/Body.ttf"); }
 .hud-panel, .hud-menu {
     background-color: rgb(18, 18, 18);
@@ -60,9 +62,16 @@
 .scoreboard-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,.85); justify-content: center; align-items: center; }
 .scoreboard-card { width: 960px; max-width: 90%; max-height: 85%; padding: 28px; }
 .scoreboard-title { font-size: 34px; }
+#CloseScoreboard { position: absolute; top: 16px; right: 16px; }
 .scoreboard-heading { font-size: 25px; margin-top: 24px; margin-bottom: 12px; }
-.scoreboard-row { flex-direction: row; padding: 12px; background-color: rgb(35,35,35); margin-bottom: 6px; font-size: 26px; }
-.scoreboard-name { flex-grow: 1; overflow: hidden; text-overflow: ellipsis; }
+.scoreboard-row { flex-direction: row; align-items: center; padding: 14px 18px; background-color: rgb(35,35,35); margin-bottom: 6px; font-size: 26px; border-left-width: 3px; border-left-color: rgba(255,255,255,0); }
+.scoreboard-name { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.scoreboard-stat { width: 132px; flex-shrink: 0; -unity-text-align: middle-right; }
+.scoreboard-columns { font-size: 18px; background-color: rgb(24,24,24); }
+.scoreboard-local { background-color: rgb(47,51,58); border-left-color: white; }
+.game-hud .scoreboard-blue { color: rgb(120,190,255); }
+.game-hud .scoreboard-red { color: rgb(255,145,140); }
+.touch-control.sprint-active { background-color: rgba(80,135,180,.85); border-width: 3px; border-color: rgb(180,220,255); }
 .hud-icon-button { width: 84px; height: 84px; padding: 16px; align-items: center; justify-content: center; border-width: 0; }
 .touch-sprint, .touch-jump, .touch-fire { border-width: 0; }
 .hud-action-icon { width: 44px; height: 44px; }
